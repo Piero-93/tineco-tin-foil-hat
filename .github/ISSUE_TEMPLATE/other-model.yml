@@ -1,0 +1,23 @@
+name: My floor washer is a different model
+description: Help add support for another Tineco floor washer
+labels: [new model]
+body:
+  - type: input
+    id: model
+    attributes:
+      label: Model
+      description: As written on the label under the machine or in the Tineco app
+      placeholder: Floor One S5
+    validations:
+      required: true
+  - type: textarea
+    id: hosts
+    attributes:
+      label: Host names it asks your DNS for
+      description: From your DNS server's query log, filtered by the floor washer's IP address
+  - type: textarea
+    id: log
+    attributes:
+      label: Debug log
+      description: With TFH_LOG_LEVEL=DEBUG, a few minutes including a cleaning and the self-clean. Replace the device id (the long code before /jnc954 or similar) with something else.
+      render: text

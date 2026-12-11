@@ -1,0 +1,12 @@
+# Changelog
+
+## 0.1.0
+
+First release.
+
+- Fake Tineco cloud: MQTT over TLS on 8883 and the HTTPS firmware check on 443, no internet access.
+- Home Assistant entities with MQTT discovery: status, battery, charging, tanks, self-clean progress, mode, connection.
+- Settings from Home Assistant: voice volume, cleaning method, power and water of the Max, Suction and Custom modes.
+- English and Italian labels (`TFH_LANGUAGE`).
+- Self-signed certificate created on first start, rotating log without secrets or serial number, configuration from environment variables.
+- Docker image for amd64, arm64 and armv7.

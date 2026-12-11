@@ -1,0 +1,21 @@
+name: Something does not work
+description: A problem with Tin-foil Hat
+body:
+  - type: input
+    id: model
+    attributes:
+      label: Floor washer model
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens, and what you expected
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: The relevant lines of the container log (DEBUG level if you can). Replace the device id.
+      render: text

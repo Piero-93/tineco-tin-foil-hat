@@ -1,0 +1,29 @@
+# Tin-foil Hat needs ports 443 and 8883 on an IP address of its own, because your DNS will send the
+# floor washer's cloud host names to that address. Port 443 is often taken on a home server, so this example
+# gives the container its own address on your LAN with macvlan. Adjust the parent interface, subnet and
+# addresses to your network. See the README for the other options.
+services:
+  tin-foil-hat:
+    image: ghcr.io/piero-93/tineco-tin-foil-hat:latest
+    container_name: tin-foil-hat
+    restart: unless-stopped
+    environment:
+      TFH_MQTT_HOST: 192.168.1.10          # your MQTT broker (the one Home Assistant uses)
+      TFH_MQTT_USERNAME: tineco
+      TFH_MQTT_PASSWORD_FILE: /data/mqtt-password
+      # TFH_LOG_LEVEL: DEBUG               # logs every message to and from the floor washer
+    volumes:
+      - ./data:/data
+    networks:
+      lan:
+        ipv4_address: 192.168.1.240       # the address your DNS rewrites point to
+
+networks:
+  lan:
+    driver: macvlan
+    driver_opts:
+      parent: eth0
+    ipam:
+      config:
+        - subnet: 192.168.1.0/24
+          gateway: 192.168.1.1
