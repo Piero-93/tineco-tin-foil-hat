@@ -94,6 +94,8 @@ The device "Tineco floor washer" appears in Home Assistant (Settings → Devices
 
 Without Docker: `pip install .` and run `tin-foil-hat` with the same environment variables (it needs `openssl` for the certificate and permission to listen on port 443).
 
+**Image tags.** `latest` and the version numbers (`0.1.0`, `0.1`) are the releases: use one of these. `edge` follows the development branch and `pr-<number>` is a pull request under test: they are for trying new things and may break.
+
 ### 3. Point the cloud host names to Tin-foil Hat
 
 The floor washer in Europe uses:

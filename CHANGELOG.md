@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Development images: `edge` for the main branch, `pr-<number>` for pull requests.
+
 ## 0.1.0
 
 First release.

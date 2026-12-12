@@ -1,8 +1,13 @@
 name: Image
 
+# Releases (tags v*) publish the version tags and "latest".
+# Every push to main publishes "edge", the development version.
+# Every pull request from this repository publishes "pr-<number>", to try it before merging.
 on:
   push:
+    branches: [main]
     tags: ["v*"]
+  pull_request:
 
 jobs:
   image:
@@ -23,14 +28,17 @@ jobs:
         uses: docker/metadata-action@v5
         with:
           images: ghcr.io/${{ github.repository }}
+          # "latest" is added automatically for version tags only
           tags: |
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
-            type=raw,value=latest
+            type=edge,branch=main
+            type=ref,event=pr
       - uses: docker/build-push-action@v6
         with:
           context: .
           platforms: linux/amd64,linux/arm64,linux/arm/v7
-          push: true
+          # Pull requests from forks cannot publish to this repository's registry: they are only built
+          push: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
