@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Development images: `edge` for the main branch, `pr-<number>` for pull requests.
+- `CONTRIBUTING.md`: tests, building the image yourself, pull requests.
 
 ## 0.1.0
 

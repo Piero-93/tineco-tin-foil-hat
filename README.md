@@ -23,6 +23,7 @@ It was written for a **Floor One S7 Stretch**. Other Tineco smart floor washers 
 - [Security](#security)
 - [Going back to the cloud](#going-back-to-the-cloud)
 - [Other models](#other-models)
+- [Contributing](#contributing)
 - [License](#license)
 
 ## What you get
@@ -248,6 +249,10 @@ Remove the DNS rewrites and the firewall rule, stop Tin-foil Hat and switch the 
 ## Other models
 
 The protocol is documented in [PROTOCOL.md](PROTOCOL.md). Other Tineco floor washers with Wi-Fi most likely use the same scheme, maybe with different fields or a different device class (`jnc954/NYBX` on the S7 Stretch). If you try one, run with `TFH_LOG_LEVEL=DEBUG` through a cleaning and a self-clean and [open an issue](../../issues/new/choose) with the log (device id replaced). What works, what does not and what the unknown fields are is exactly what is needed to add it.
+
+## Contributing
+
+How to run the tests, build the image yourself and open a pull request: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
