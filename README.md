@@ -23,6 +23,7 @@ It was written for a **Floor One S7 Stretch**. Other Tineco smart floor washers 
 - [Security](#security)
 - [Going back to the cloud](#going-back-to-the-cloud)
 - [Other models](#other-models)
+- [Contributing](#contributing)
 - [License](#license)
 
 ## What you get
@@ -93,6 +94,8 @@ The device "Tineco floor washer" appears in Home Assistant (Settings → Devices
 **Network options.** The example gives the container its own LAN address with macvlan, which avoids any port conflict. With macvlan, the host and the container cannot reach each other directly: if your MQTT broker runs on the same host, connect the container to a second, normal network as well and reach the host through it, for example with `extra_hosts: ["host.docker.internal:host-gateway"]` and `TFH_MQTT_HOST: host.docker.internal`. If ports 443 and 8883 are free on your server, you can skip macvlan and publish the ports instead (`ports: ["443:443", "8883:8883"]`); the DNS rewrite then points to the server's address.
 
 Without Docker: `pip install .` and run `tin-foil-hat` with the same environment variables (it needs `openssl` for the certificate and permission to listen on port 443).
+
+**Image tags.** `latest` and the version numbers (`0.1.0`, `0.1`) are the releases: use one of these. `edge` follows the development branch and `pr-<number>` is a pull request under test: they are for trying new things and may break.
 
 ### 3. Point the cloud host names to Tin-foil Hat
 
@@ -246,6 +249,10 @@ Remove the DNS rewrites and the firewall rule, stop Tin-foil Hat and switch the 
 ## Other models
 
 The protocol is documented in [PROTOCOL.md](PROTOCOL.md). Other Tineco floor washers with Wi-Fi most likely use the same scheme, maybe with different fields or a different device class (`jnc954/NYBX` on the S7 Stretch). If you try one, run with `TFH_LOG_LEVEL=DEBUG` through a cleaning and a self-clean and [open an issue](../../issues/new/choose) with the log (device id replaced). What works, what does not and what the unknown fields are is exactly what is needed to add it.
+
+## Contributing
+
+How to run the tests, build the image yourself and open a pull request: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
