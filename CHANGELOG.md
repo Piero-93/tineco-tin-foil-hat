@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Cleaning history: last cleaning and last self-clean with duration, battery and time per mode, running totals, "self-clean recommended", and an event at the end of every session. Kept in `history.json` in the data directory.
+
 - Development images: `edge` for the main branch, `pr-<number>` for pull requests.
 - `CONTRIBUTING.md`: tests, building the image yourself, pull requests.
 

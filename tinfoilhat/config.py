@@ -41,6 +41,10 @@ class Config:
     def key_file(self) -> Path:
         return self.data_dir / 'key.pem'
 
+    @property
+    def history_file(self) -> Path:
+        return self.data_dir / 'history.json'
+
     @classmethod
     def from_env(cls, env: dict | None = None) -> 'Config':
         env = os.environ if env is None else env
