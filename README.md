@@ -166,7 +166,7 @@ Cleaning history, from what the floor washer reports at the end of every session
 | `binary_sensor.tineco_self_clean_recommended` | On when the floor washer, back on the base after cleaning, recommends a self-clean; off when one starts |
 | `sensor.tineco_cleanings` | Cleaning sessions since the machine was new |
 | `sensor.tineco_self_cleans` | Self-cleans since the machine was new |
-| `sensor.tineco_cleaning_time` | Total cleaning time, hours (self-cleans excluded). Attributes: the other totals |
+| `sensor.tineco_cleaning_time` | Total cleaning time, minutes (self-cleans excluded; Home Assistant can show it in hours from the entity settings). Attributes: the other totals |
 | `event.tineco_session` | Fires at the end of every session: event type `cleaning` or `self_clean`, with the same data as the attributes above |
 
 The history is kept in `history.json` in the data directory, so it survives restarts. The floor washer sends it only when a session ends: right after installing, these entities stay unknown until the first cleaning. Short sessions count too: switching the machine on in your hand for a few seconds is a cleaning of a few seconds.

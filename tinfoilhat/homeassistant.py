@@ -97,9 +97,10 @@ def discovery(cfg: Config) -> list[tuple[str, dict]]:
                      value_template='{{ value_json.totals.cleanings if value_json.totals else None }}'),
         from_history('sensor', 'self_cleans', 'Self-cleans', state_class='total_increasing', icon='mdi:counter',
                      value_template='{{ value_json.totals.self_cleans if value_json.totals else None }}'),
-        from_history('sensor', 'cleaning_time', 'Cleaning time', device_class='duration', unit_of_measurement='h',
-                     state_class='total_increasing', icon='mdi:timer-sand',
-                     value_template='{{ (value_json.totals.cleaning_time / 3600) | round(1) '
+        # In minutes, so that daily statistics are precise; Home Assistant can show it in hours
+        from_history('sensor', 'cleaning_time', 'Cleaning time', device_class='duration', unit_of_measurement='min',
+                     state_class='total_increasing', icon='mdi:timer-sand', suggested_display_precision=0,
+                     value_template='{{ (value_json.totals.cleaning_time / 60) | round(1) '
                                     'if value_json.totals else None }}',
                      json_attributes_topic=t.history,
                      json_attributes_template='{{ (value_json.totals or {}) | tojson }}'),
