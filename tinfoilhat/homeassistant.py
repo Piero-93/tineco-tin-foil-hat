@@ -8,8 +8,8 @@ from typing import Callable
 
 from . import __version__, mqtt
 from .config import Config
-from .i18n import Translator
 from .history import CLEANING, SELF_CLEAN
+from .i18n import Translator
 from .tineco import MODES, SETTINGS, STATUS, UNKNOWN
 
 log = logging.getLogger('tinfoilhat.ha')
@@ -73,40 +73,36 @@ def discovery(cfg: Config) -> list[tuple[str, dict]]:
         entities.append(entity('select', oid, name, options=tr.labels_for(oid, options), icon=icon,
                                command_topic=t.command + oid,
                                value_template='{{ value_json.%s }}' % oid, entity_category='config'))
-    def last(key: str, value: str) -> str:
-        return '{{ %s if value_json.%s else None }}' % (value, key)
 
-    def attributes(key: str) -> str:
-        return '{{ (value_json.%s or {}) | tojson }}' % key
+    # Cleaning history: all from the retained history topic, unknown until the first session
+    def from_history(component: str, oid: str, name: str, **extra) -> tuple[str, dict]:
+        return entity(component, oid, name, state_topic=t.history, **extra)
 
-    def totals(key: str, scale: int = 1) -> str:
-        value = 'value_json.totals.%s' % key
-        if scale != 1:
-            value = '(%s / %d) | round(1)' % (value, scale)
-        return '{{ %s if value_json.totals and value_json.totals.%s is not none else None }}' % (value, key)
-
-    history = dict(state_topic=t.history)
     entities += [
-        entity('sensor', 'last_cleaning', 'Last cleaning', device_class='timestamp', icon='mdi:broom',
-               value_template=last('last_cleaning', 'value_json.last_cleaning.end'),
-               json_attributes_topic=t.history, json_attributes_template=attributes('last_cleaning'), **history),
-        entity('sensor', 'last_cleaning_duration', 'Last cleaning duration', device_class='duration',
-               unit_of_measurement='min', icon='mdi:timer-outline',
-               value_template=last('last_cleaning', '(value_json.last_cleaning.duration / 60) | round(1)'),
-               **history),
-        entity('sensor', 'last_self_clean', 'Last self-clean', device_class='timestamp', icon='mdi:autorenew',
-               value_template=last('last_self_clean', 'value_json.last_self_clean.end'),
-               json_attributes_topic=t.history, json_attributes_template=attributes('last_self_clean'), **history),
-        entity('binary_sensor', 'self_clean_recommended', 'Self-clean recommended', icon='mdi:autorenew-off',
-               value_template=flag('self_clean_recommended'), **history),
-        entity('sensor', 'cleanings', 'Cleanings', state_class='total_increasing', icon='mdi:counter',
-               value_template=totals('cleanings'), **history),
-        entity('sensor', 'self_cleans', 'Self-cleans', state_class='total_increasing', icon='mdi:counter',
-               value_template=totals('self_cleans'), **history),
-        entity('sensor', 'cleaning_time', 'Cleaning time', device_class='duration', unit_of_measurement='h',
-               state_class='total_increasing', icon='mdi:timer-sand',
-               value_template=totals('cleaning_time', 3600),
-               json_attributes_topic=t.history, json_attributes_template=attributes('totals'), **history),
+        from_history('sensor', 'last_cleaning', 'Last cleaning', device_class='timestamp', icon='mdi:broom',
+                     value_template='{{ value_json.last_cleaning.end if value_json.last_cleaning else None }}',
+                     json_attributes_topic=t.history,
+                     json_attributes_template='{{ (value_json.last_cleaning or {}) | tojson }}'),
+        from_history('sensor', 'last_cleaning_duration', 'Last cleaning duration', device_class='duration',
+                     unit_of_measurement='min', icon='mdi:timer-outline',
+                     value_template='{{ (value_json.last_cleaning.duration / 60) | round(1) '
+                                    'if value_json.last_cleaning else None }}'),
+        from_history('sensor', 'last_self_clean', 'Last self-clean', device_class='timestamp', icon='mdi:autorenew',
+                     value_template='{{ value_json.last_self_clean.end if value_json.last_self_clean else None }}',
+                     json_attributes_topic=t.history,
+                     json_attributes_template='{{ (value_json.last_self_clean or {}) | tojson }}'),
+        from_history('binary_sensor', 'self_clean_recommended', 'Self-clean recommended',
+                     icon='mdi:alert-circle-outline', value_template=flag('self_clean_recommended')),
+        from_history('sensor', 'cleanings', 'Cleanings', state_class='total_increasing', icon='mdi:counter',
+                     value_template='{{ value_json.totals.cleanings if value_json.totals else None }}'),
+        from_history('sensor', 'self_cleans', 'Self-cleans', state_class='total_increasing', icon='mdi:counter',
+                     value_template='{{ value_json.totals.self_cleans if value_json.totals else None }}'),
+        from_history('sensor', 'cleaning_time', 'Cleaning time', device_class='duration', unit_of_measurement='h',
+                     state_class='total_increasing', icon='mdi:timer-sand',
+                     value_template='{{ (value_json.totals.cleaning_time / 3600) | round(1) '
+                                    'if value_json.totals else None }}',
+                     json_attributes_topic=t.history,
+                     json_attributes_template='{{ (value_json.totals or {}) | tojson }}'),
         entity('event', 'session', 'Session', state_topic=t.session, event_types=[CLEANING, SELF_CLEAN],
                icon='mdi:history'),
     ]
@@ -139,7 +135,8 @@ class HomeAssistant:
         self.publish(self.topics.history, json.dumps(history, ensure_ascii=False, separators=(',', ':')))
 
     def publish_session(self, session: dict) -> None:
-        payload = {'event_type': session['type'], **{k: v for k, v in session.items() if k != 'type'}}
+        payload = dict(session)
+        payload['event_type'] = payload.pop('type')         # the name Home Assistant's event entity expects
         self.publish(self.topics.session, json.dumps(payload, ensure_ascii=False, separators=(',', ':')), retain=False)
 
     def publish_connected(self, connected: bool) -> None:

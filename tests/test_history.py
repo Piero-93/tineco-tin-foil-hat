@@ -49,6 +49,8 @@ def test_other_messages_are_ignored():
     assert h.handle(*samples.CFT_DOCKED) == (False, None)
     assert h.handle('iot/atr/dcs2/x/j', 'not json') == (False, None)
     assert h.handle('iot/atr/SelfcleanRemind/x/j', '{"sr":5}') == (False, None)
+    assert h.handle('iot/atr/dcs1/x/j', '{"sctx":"44"}') == (False, None)
+    assert h.handle('iot/atr/dcs2/x/j', '{"ssx":"0"}') == (False, None)
 
 
 def test_saved_and_read_back(tmp_path):

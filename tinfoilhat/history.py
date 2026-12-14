@@ -51,7 +51,7 @@ class History:
     def handle(self, topic: str, payload: str, now: float | None = None) -> tuple[bool, dict | None]:
         """A message from the floor washer. Returns (history changed, session event or None)."""
         parts = topic.split('/')
-        if len(parts) < 3 or parts[1] != 'atr' or parts[2] not in ('dcs1', 'dcs2', 'SelfcleanRemind'):
+        if len(parts) < 3 or parts[1] != 'atr':
             return False, None
         try:
             data = json.loads(payload)
@@ -59,15 +59,13 @@ class History:
             return False, None
         if not isinstance(data, dict):
             return False, None
-        name = parts[2]
-        now = time.time() if now is None else now
-        event = None
+
+        name, event = parts[2], None
         if name == 'SelfcleanRemind' and data.get('sr') in (0, 1):
             self.data['self_clean_recommended'] = data['sr'] == 1
-        elif name == 'dcs1':
-            self.data['totals'] = self.totals(data)
-        elif name == 'dcs2':
-            event = self.session(data, now)
+        elif name == 'dcs1' and (totals := self.totals(data)):
+            self.data['totals'] = totals
+        elif name == 'dcs2' and (event := self.session(data, time.time() if now is None else now)):
             if event['type'] == SELF_CLEAN:
                 self.data['last_self_clean'] = event
                 self.data['self_clean_recommended'] = False
@@ -79,10 +77,12 @@ class History:
         return True, event
 
     @staticmethod
-    def session(data: dict, now: float) -> dict:
+    def session(data: dict, now: float) -> dict | None:
+        """dcs2, the summary of a session that just ended; None if it has no length."""
         values = {k: _number(v) for k, v in data.items()}
-        duration = values.get('dsx') if isinstance(values.get('dsx'), int) else 0
-        self_clean = values.get('ssx') if isinstance(values.get('ssx'), int) else 0
+        duration, self_clean = values.get('dsx'), values.get('ssx', 0)
+        if not isinstance(duration, int):
+            return None
         return {
             'type': SELF_CLEAN if self_clean else CLEANING,
             'start': _timestamp(now - duration),
@@ -90,22 +90,24 @@ class History:
             'duration': duration,
             'battery_start': values.get('bpst'),
             'battery_end': values.get('bp'),
-            'modes': {mode: values.get(k, 0) for k, mode in MODE_TIMES.items()},
+            'modes': {mode: values.get(field, 0) for field, mode in MODE_TIMES.items()},
             'other': {k: v for k, v in values.items() if k not in KNOWN},
         }
 
     @staticmethod
-    def totals(data: dict) -> dict:
+    def totals(data: dict) -> dict | None:
+        """dcs1, the running totals; None if a counter is missing."""
         values = {k: _number(v) for k, v in data.items()}
-        total, self_clean = values.get('dstx'), values.get('sstx')
-        both = isinstance(total, int) and isinstance(self_clean, int)
+        counters = ('dctx', 'sctx', 'dstx', 'sstx')
+        if not all(isinstance(values.get(k), int) for k in counters):
+            return None
         return {
-            'cleanings': values.get('dctx'),
-            'self_cleans': values.get('sctx'),
+            'cleanings': values['dctx'],
+            'self_cleans': values['sctx'],
             # dstx counts every session, self-cleans included: what is left is the time spent cleaning
-            'cleaning_time': total - self_clean if both else None,
-            'self_clean_time': self_clean,
-            'other': {k: v for k, v in values.items() if k not in ('dctx', 'sctx', 'dstx', 'sstx')},
+            'cleaning_time': values['dstx'] - values['sstx'],
+            'self_clean_time': values['sstx'],
+            'other': {k: v for k, v in values.items() if k not in counters},
         }
 
     def for_home_assistant(self) -> dict:

@@ -15,8 +15,8 @@ import time
 from dataclasses import dataclass
 
 from . import mqtt, tineco
-from .history import History
 from .config import Config
+from .history import History
 from .homeassistant import HomeAssistant
 
 log = logging.getLogger('tinfoilhat.cloud')

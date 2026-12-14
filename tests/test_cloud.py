@@ -5,6 +5,7 @@ import json
 from tinfoilhat import mqtt
 from tinfoilhat.cloud import Cloud, Session, redact
 from tinfoilhat.config import Config
+from tinfoilhat.history import History
 from tests import samples
 
 
@@ -38,10 +39,9 @@ class FakeHA:
         self.connected.append(c)
 
 
-def cloud(tmp_path=None):
-    c = Cloud(Config(data_dir=tmp_path) if tmp_path else Config())
-    if tmp_path is None:
-        c.history.path = None
+def cloud(data_dir=None):
+    c = Cloud(Config(data_dir=data_dir or Config().data_dir))
+    c.history = History(c.cfg.history_file if data_dir else None)      # no file unless the test gives a folder
     c.ha = FakeHA()
     return c
 
