@@ -23,7 +23,13 @@ class Writer:
 
 class FakeHA:
     def __init__(self):
-        self.states, self.connected = [], []
+        self.states, self.connected, self.histories, self.sessions = [], [], [], []
+
+    def publish_history(self, h):
+        self.histories.append(h)
+
+    def publish_session(self, s):
+        self.sessions.append(s)
 
     def publish_state(self, s):
         self.states.append(s)
@@ -32,8 +38,10 @@ class FakeHA:
         self.connected.append(c)
 
 
-def cloud():
-    c = Cloud(Config())
+def cloud(tmp_path=None):
+    c = Cloud(Config(data_dir=tmp_path) if tmp_path else Config())
+    if tmp_path is None:
+        c.history.path = None
     c.ha = FakeHA()
     return c
 
@@ -55,6 +63,17 @@ def test_connect_subscribe_and_state():
     assert sent == ['SetTime', 'gci', 'QueryMode']
     c._device_packet(packet(mqtt.publish(*samples.CFT_DOCKED)), w, session)
     assert c.ha.states[-1]['status'] == 'Docked'
+
+
+def test_end_of_session_goes_to_history_and_event(tmp_path):
+    c, w, session = cloud(tmp_path), Writer(), Session()
+    c._device_packet(packet(mqtt.connect(samples.CLIENT_ID, 'u', 'p', keepalive=120)), w, session)
+    c._device_packet(packet(mqtt.publish(*samples.DCS1_AFTER_CLEANING)), w, session)
+    c._device_packet(packet(mqtt.publish(*samples.DCS2_CLEANING)), w, session)
+    assert c.ha.histories[-1]['last_cleaning']['duration'] == 175
+    assert c.ha.histories[-1]['totals']['cleanings'] == 242
+    assert [s['type'] for s in c.ha.sessions] == ['cleaning'] and c.ha.states == []
+    assert (tmp_path / 'history.json').exists()
 
 
 def test_setting_from_home_assistant():

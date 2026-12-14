@@ -30,10 +30,11 @@ It was written for a **Floor One S7 Stretch**. Other Tineco smart floor washers 
 
 - The floor washer's state in Home Assistant the moment it changes: off, docked, cleaning, paused, self-cleaning.
 - Battery level and charging, dirty water tank full, clean water low, self-clean progress, the mode selected on the handle.
+- A cleaning history: last cleaning and last self-clean (when, how long, battery used), totals since the machine was new, a "self-clean recommended" sensor and an event at the end of every session.
 - The app's settings as selects in Home Assistant: voice volume (or mute), clean water or cleaning solution, and the power and water level of the Max, Suction and Custom modes.
 - No account, no app, no cloud. The floor washer cannot reach the internet and does not need to.
 
-What it cannot do, because the floor washer does not allow it: start or stop cleaning or self-cleaning remotely (the app cannot either: self-cleaning starts from the button on the base), and show the cleaning history the app keeps in the cloud. You can build your own history in Home Assistant from the status.
+What it cannot do, because the floor washer does not allow it: start or stop cleaning or self-cleaning remotely (the app cannot either: self-cleaning starts from the button on the base), and show the past history the app keeps in the cloud: Tin-foil Hat's history starts from the first session after installing it.
 
 ## How it works
 
@@ -155,6 +156,21 @@ All under the device "Tineco floor washer". The entity ids start with `tineco_` 
 | `sensor.tineco_mode` | Mode selected on the handle: Auto, Max, Suction, Custom |
 | `binary_sensor.tineco_connected` | The floor washer is connected to Tin-foil Hat |
 
+Cleaning history, from what the floor washer reports at the end of every session:
+
+| Entity | What |
+|---|---|
+| `sensor.tineco_last_cleaning` | When the last cleaning ended. Attributes: `start`, `end`, `duration` (s), `battery_start`, `battery_end`, seconds in each mode (`modes`), fields not yet understood (`other`) |
+| `sensor.tineco_last_cleaning_duration` | How long it lasted, minutes |
+| `sensor.tineco_last_self_clean` | When the last self-clean ended, with the same attributes |
+| `binary_sensor.tineco_self_clean_recommended` | On when the floor washer, back on the base after cleaning, recommends a self-clean; off when one starts |
+| `sensor.tineco_cleanings` | Cleaning sessions since the machine was new |
+| `sensor.tineco_self_cleans` | Self-cleans since the machine was new |
+| `sensor.tineco_cleaning_time` | Total cleaning time, hours (self-cleans excluded). Attributes: the other totals |
+| `event.tineco_session` | Fires at the end of every session: event type `cleaning` or `self_clean`, with the same data as the attributes above |
+
+The history is kept in `history.json` in the data directory, so it survives restarts. The floor washer sends it only when a session ends: right after installing, these entities stay unknown until the first cleaning. Short sessions count too: switching the machine on in your hand for a few seconds is a cleaning of a few seconds.
+
 Settings (selects, in the device's Configuration section):
 
 | Entity | Options |
@@ -192,7 +208,7 @@ Everything is set with environment variables.
 | `TFH_LANGUAGE` | `en` | Language of entity names, states and options: `en` or `it` |
 | `TFH_DEVICE_NAME` | `Tineco floor washer` | Device name in Home Assistant (default in the chosen language) |
 | `TFH_DEVICE_MODEL` | `Floor One S7 Stretch` | Model shown in Home Assistant |
-| `TFH_DATA_DIR` | `/data` | Certificate and log |
+| `TFH_DATA_DIR` | `/data` | Certificate, cleaning history and log |
 | `TFH_LOG_LEVEL` | `INFO` | `DEBUG` logs every message to and from the floor washer |
 | `TFH_LOG_FILE` | `true` | Also write `tin-foil-hat.log` in the data directory |
 | `TFH_LOG_MAX_MB` / `TFH_LOG_BACKUPS` | `5` / `3` | Log rotation |

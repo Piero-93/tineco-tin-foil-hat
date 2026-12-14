@@ -9,6 +9,7 @@ from typing import Callable
 from . import __version__, mqtt
 from .config import Config
 from .i18n import Translator
+from .history import CLEANING, SELF_CLEAN
 from .tineco import MODES, SETTINGS, STATUS, UNKNOWN
 
 log = logging.getLogger('tinfoilhat.ha')
@@ -21,6 +22,8 @@ class Topics:
         self.bridge = f'{p}/bridge'              # this service: online / offline (last will)
         self.connected = f'{p}/connected'        # the floor washer: online / offline
         self.command = f'{p}/command/'           # + setting id
+        self.history = f'{p}/history'            # last sessions and totals (retained)
+        self.session = f'{p}/session'            # one message at the end of every session (not retained)
         self.discovery = cfg.discovery_prefix
         self.prefix = p
 
@@ -70,6 +73,43 @@ def discovery(cfg: Config) -> list[tuple[str, dict]]:
         entities.append(entity('select', oid, name, options=tr.labels_for(oid, options), icon=icon,
                                command_topic=t.command + oid,
                                value_template='{{ value_json.%s }}' % oid, entity_category='config'))
+    def last(key: str, value: str) -> str:
+        return '{{ %s if value_json.%s else None }}' % (value, key)
+
+    def attributes(key: str) -> str:
+        return '{{ (value_json.%s or {}) | tojson }}' % key
+
+    def totals(key: str, scale: int = 1) -> str:
+        value = 'value_json.totals.%s' % key
+        if scale != 1:
+            value = '(%s / %d) | round(1)' % (value, scale)
+        return '{{ %s if value_json.totals and value_json.totals.%s is not none else None }}' % (value, key)
+
+    history = dict(state_topic=t.history)
+    entities += [
+        entity('sensor', 'last_cleaning', 'Last cleaning', device_class='timestamp', icon='mdi:broom',
+               value_template=last('last_cleaning', 'value_json.last_cleaning.end'),
+               json_attributes_topic=t.history, json_attributes_template=attributes('last_cleaning'), **history),
+        entity('sensor', 'last_cleaning_duration', 'Last cleaning duration', device_class='duration',
+               unit_of_measurement='min', icon='mdi:timer-outline',
+               value_template=last('last_cleaning', '(value_json.last_cleaning.duration / 60) | round(1)'),
+               **history),
+        entity('sensor', 'last_self_clean', 'Last self-clean', device_class='timestamp', icon='mdi:autorenew',
+               value_template=last('last_self_clean', 'value_json.last_self_clean.end'),
+               json_attributes_topic=t.history, json_attributes_template=attributes('last_self_clean'), **history),
+        entity('binary_sensor', 'self_clean_recommended', 'Self-clean recommended', icon='mdi:autorenew-off',
+               value_template=flag('self_clean_recommended'), **history),
+        entity('sensor', 'cleanings', 'Cleanings', state_class='total_increasing', icon='mdi:counter',
+               value_template=totals('cleanings'), **history),
+        entity('sensor', 'self_cleans', 'Self-cleans', state_class='total_increasing', icon='mdi:counter',
+               value_template=totals('self_cleans'), **history),
+        entity('sensor', 'cleaning_time', 'Cleaning time', device_class='duration', unit_of_measurement='h',
+               state_class='total_increasing', icon='mdi:timer-sand',
+               value_template=totals('cleaning_time', 3600),
+               json_attributes_topic=t.history, json_attributes_template=attributes('totals'), **history),
+        entity('event', 'session', 'Session', state_topic=t.session, event_types=[CLEANING, SELF_CLEAN],
+               icon='mdi:history'),
+    ]
     entities.append(entity('binary_sensor', 'connected', 'Connected', device_class='connectivity',
                            state_topic=t.connected, payload_on='online', payload_off='offline',
                            entity_category='diagnostic'))
@@ -94,6 +134,13 @@ class HomeAssistant:
 
     def publish_state(self, state: dict) -> None:
         self.publish(self.topics.state, json.dumps(self.tr.state(state), ensure_ascii=False, separators=(',', ':')))
+
+    def publish_history(self, history: dict) -> None:
+        self.publish(self.topics.history, json.dumps(history, ensure_ascii=False, separators=(',', ':')))
+
+    def publish_session(self, session: dict) -> None:
+        payload = {'event_type': session['type'], **{k: v for k, v in session.items() if k != 'type'}}
+        self.publish(self.topics.session, json.dumps(payload, ensure_ascii=False, separators=(',', ':')), retain=False)
 
     def publish_connected(self, connected: bool) -> None:
         self.publish(self.topics.connected, 'online' if connected else 'offline')
