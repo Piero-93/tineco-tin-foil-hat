@@ -85,7 +85,27 @@ There is no command to start or stop cleaning or self-cleaning: self-cleaning st
 | `atr/dc1m` | `{"dctx":"F3","dmx":"0"}` | Every minute of cleaning: session number and minutes, in hexadecimal |
 | `atr/IotInf`, `atr/dcs1`, `atr/dcs2` | see below | End of a cleaning session |
 
-`dcs2` summarises the session, values in hexadecimal seconds: `dsx` cleaning time, `ssx` self-clean time, `m0dx` `m3dx` `m4dx` `m6dx` time in each mode; also `bp` battery at the end, `bpst` at the start. `dcs1` has running totals, including `sctx`, the number of self-cleans.
+`dcs2` summarises the session, sent when it ends (after a cleaning and after a self-clean). Strings are hexadecimal, numbers are plain:
+
+| Field | What |
+|---|---|
+| `dsx` | Session length, seconds |
+| `ssx` | Self-clean seconds: equal to `dsx` for a self-clean, 0 for a cleaning |
+| `m0dx` `m3dx` `m4dx` `m6dx` | Seconds in Auto, Max, Suction, Custom |
+| `bpst`, `bp` | Battery at the start and at the end, % |
+| `l0dx` `l1dx` `sdsx` `hdsx` `wl0dx` `wl1dx` `lft` `rlm` `rrm` `btst` | *(?)* |
+
+`dcs1` has the running totals since the machine was new, sent just before `dcs2`:
+
+| Field | What |
+|---|---|
+| `dctx` | Cleaning sessions (also in `dc1m`) |
+| `sctx` | Self-cleans |
+| `dstx` | Seconds of every session, self-cleans included |
+| `sstx` | Seconds of self-cleaning |
+| `sdstx` `hdstx` | *(?)* |
+
+Example, a 3-minute cleaning: `dsx` `AF` (175 s), all in Auto (`m0dx` `AF`), battery 100 → 95; `dctx` from `F1` to `F2` and `dstx` up by 175. The self-clean after it: `ssx` = `dsx` = `20A` (522 s), `sctx` from `43` to `44`, `sstx` and `dstx` up by about 522.
 
 ## Telemetry: `atr/Upload`
 

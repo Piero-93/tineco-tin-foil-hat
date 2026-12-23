@@ -16,6 +16,7 @@ from dataclasses import dataclass
 
 from . import mqtt, tineco
 from .config import Config
+from .history import History
 from .homeassistant import HomeAssistant
 
 log = logging.getLogger('tinfoilhat.cloud')
@@ -45,12 +46,14 @@ class Cloud:
     def __init__(self, cfg: Config):
         self.cfg = cfg
         self.state = tineco.State()
+        self.history = History(cfg.history_file)
         self.devices: dict[str, asyncio.StreamWriter] = {}     # did -> connection
         self.ha = HomeAssistant(cfg, on_command=self.setting_from_ha, on_connect=self.ha_connected)
 
     # ---- Home Assistant ---------------------------------------------------------------------------------------
     def ha_connected(self) -> None:
         self.ha.publish_connected(bool(self.devices))
+        self.ha.publish_history(self.history.for_home_assistant())
         if self.state.fields:
             self.ha.publish_state(self.state.for_home_assistant())
 
@@ -133,6 +136,12 @@ class Cloud:
             traffic.debug('<- %s %s', topic, payload)
             if self.state.handle(topic, payload):
                 self.state_changed()
+            changed, session = self.history.handle(topic, payload)
+            if changed:
+                self.ha.publish_history(self.history.for_home_assistant())
+            if session:
+                log.info('Session ended: %s, %d s', session['type'], session['duration'])
+                self.ha.publish_session(session)
         elif p.type == mqtt.PUBREL:
             writer.write(mqtt.pubcomp(p.body))
         elif p.type == mqtt.SUBSCRIBE:
