@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
 
 - Cleaning history: last cleaning and last self-clean with duration, battery and time per mode, running totals, "self-clean recommended", and an event at the end of every session. Kept in `history.json` in the data directory.
 

@@ -1,6 +1,6 @@
 [project]
 name = "tin-foil-hat"
-version = "0.1.0"
+version = "0.2.0"
 description = "A local stand-in for the Tineco cloud that brings Tineco floor washers into Home Assistant"
 readme = "README.md"
 license = "GPL-3.0-or-later"

@@ -84,7 +84,7 @@ docker compose logs -f
 You should see:
 
 ```
-INFO Tin-foil Hat 0.1.0
+INFO Tin-foil Hat 0.2.0
 INFO Created a self-signed certificate valid for 10 years in /data
 INFO Waiting for the floor washer on ports 8883 and 443
 INFO Connected to MQTT broker 192.168.1.10:1883
@@ -96,7 +96,7 @@ The device "Tineco floor washer" appears in Home Assistant (Settings → Devices
 
 Without Docker: `pip install .` and run `tin-foil-hat` with the same environment variables (it needs `openssl` for the certificate and permission to listen on port 443).
 
-**Image tags.** `latest` and the version numbers (`0.1.0`, `0.1`) are the releases: use one of these. `edge` follows the development branch and `pr-<number>` is a pull request under test: they are for trying new things and may break.
+**Image tags.** `latest` and the version numbers (`0.2.0`, `0.2`) are the releases: use one of these. `edge` follows the development branch and `pr-<number>` is a pull request under test: they are for trying new things and may break.
 
 ### 3. Point the cloud host names to Tin-foil Hat
 
