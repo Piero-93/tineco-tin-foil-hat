@@ -213,6 +213,8 @@ Everything is set with environment variables.
 | `TFH_LOG_FILE` | `true` | Also write `tin-foil-hat.log` in the data directory |
 | `TFH_LOG_MAX_MB` / `TFH_LOG_BACKUPS` | `5` / `3` | Log rotation |
 | `TFH_COMMAND_FILE` | | For experiments: a file where each line `<command> <json>` is sent to the floor washer, e.g. `gci {}` |
+| `TFH_PROXY` | `false` | [Proxy mode](#proxy-mode): pass everything on to the real cloud |
+| `TFH_PROXY_CAPTURE` / `TFH_PROXY_CAPTURE_MAX_MB` | `false` / `20` | Proxy mode: write every message to `proxy.jsonl` (cloud tokens removed), and when to rotate it |
 | `TFH_DEVICE_PORT` / `TFH_HTTPS_PORT` | `8883` / `443` | Only for testing: the floor washer always uses 8883 and 443 |
 
 The certificate is created on first start (`cert.pem` and `key.pem` in the data directory, valid for 10 years). You can use your own: the floor washer does not check it.
@@ -256,7 +258,15 @@ automation:
 
 - The floor washer does not check the server's certificate. That is what makes this project possible, and it also means anyone who controls your DNS could do the same. Blocking it from the internet limits the damage to your LAN.
 - Tin-foil Hat accepts any MQTT login from the floor washer and never stores the username or password the floor washer sends. Anyone on your LAN can connect to port 8883: keep it inside your network.
-- Tin-foil Hat never connects to the internet. Without firmware updates, the floor washer stays on its current firmware.
+- Tin-foil Hat never connects to the internet, unless you turn on [proxy mode](#proxy-mode). Without firmware updates, the floor washer stays on its current firmware.
+
+## Proxy mode
+
+For comparing what Tin-foil Hat does with what the real cloud does (this is how the protocol was worked out). With `TFH_PROXY=true` the floor washer still connects to Tin-foil Hat, but everything is passed on, unchanged, to the real Tineco cloud and back: the app keeps working, and Home Assistant still gets the state, the cleaning history and the settings. Tin-foil Hat no longer answers the floor washer itself, no firmware check is faked, and the container needs internet access (the floor washer stays blocked from it).
+
+With `TFH_PROXY_CAPTURE=true` every message is also written to `proxy.jsonl` in the data directory, one JSON line each, readable only by its owner. The MQTT user name and password and the cloud's `IDToken` are never written, but the file still holds your device id and what the floor washer does: do not share it as it is. Settings sent from Home Assistant reach the floor washer as well, and the cloud sees the answers.
+
+It is off by default, and it is a debugging tool, not the way to run Tin-foil Hat: the point of the project is not to depend on the cloud.
 
 ## Going back to the cloud
 
