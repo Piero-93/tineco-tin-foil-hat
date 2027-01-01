@@ -10,6 +10,8 @@ It was written for a **Floor One S7 Stretch**. Other Tineco smart floor washers 
 
 > Not affiliated with, endorsed by or connected to Tineco. "Tineco" and "Floor One" are trademarks of their owner and are used here only to say which devices this works with.
 
+<p align="center"><img src="assets/screenshot.png" alt="A Home Assistant dashboard with the floor washer's status, cleaning history and settings"></p>
+
 ## Contents
 
 - [What you get](#what-you-get)
